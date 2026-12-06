@@ -1,13 +1,14 @@
 import NextAuth from 'next-auth';
-import { PrismaAdapter } from '@auth/prisma-adapter';
-import Credentials from 'next-auth/providers/credentials';
-import GitHub from 'next-auth/providers/github';
-import Google from 'next-auth/providers/google';
+import { PrismaAdapter } from '@next-auth/prisma-adapter';
+import CredentialsProvider from 'next-auth/providers/credentials';
+import GitHubProvider from 'next-auth/providers/github';
+import GoogleProvider from 'next-auth/providers/google';
 import { z } from 'zod';
 import bcrypt from 'bcryptjs';
 import prisma from './prisma';
+import { UserRole } from '@prisma/client';
 
-export const { handlers, signIn, signOut, auth } = NextAuth({
+export const authOptions = {
   adapter: PrismaAdapter(prisma),
   session: { strategy: 'jwt' },
   pages: {
@@ -15,9 +16,15 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     error: '/login',
   },
   providers: [
-    GitHub,
-    Google,
-    Credentials({
+    GitHubProvider({
+      clientId: process.env.GITHUB_ID,
+      clientSecret: process.env.GITHUB_SECRET,
+    }),
+    GoogleProvider({
+      clientId: process.env.GOOGLE_ID,
+      clientSecret: process.env.GOOGLE_SECRET,
+    }),
+    CredentialsProvider({
       name: 'credentials',
       credentials: {
         email: { label: 'Email', type: 'email' },
@@ -91,4 +98,13 @@ declare module 'next-auth/jwt' {
   }
 }
 
-import { UserRole } from '@prisma/client';
+// Create the NextAuth handler
+const handler = NextAuth(authOptions);
+export { handler as GET, handler as POST };
+export { handler as signIn, handler as signOut };
+
+// Export auth function for use in server components
+export async function auth() {
+  const session = await handler.auth();
+  return session;
+}

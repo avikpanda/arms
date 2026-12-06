@@ -138,6 +138,7 @@ model User {
   managedTeams  Team[]           @relation("TeamManager")
   allocations   Allocation[]     @relation("AllocationDeveloper")
   breakdowns    Breakdown[]      @relation("BreakdownDeveloper")
+  reviewedBreakdowns Breakdown[] @relation("ReviewSenior")
   reviews       Review[]         @relation("ReviewSenior")
   reviewComments ReviewComment[] @relation("ReviewCommentAuthor")
   checklistUpdates ChecklistUpdate[] @relation("ChecklistUpdateAuthor")
@@ -382,6 +383,7 @@ model Allocation {
 
   resource Resource   @relation(fields: [resourceId], references: [id], onDelete: Cascade)
   issue    JiraIssue  @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  developer User     @relation("AllocationDeveloper", fields: [createdBy], references: [id])
 
   @@index([resourceId, startDate, endDate])
   @@index([issueId])
@@ -432,6 +434,7 @@ model BreakdownItem {
 
   breakdown Breakdown @relation(fields: [breakdownId], references: [id], onDelete: Cascade)
   updates   ChecklistUpdate[]
+  reviewComments ReviewComment[]
 
   @@index([breakdownId, order])
   @@index([status])
