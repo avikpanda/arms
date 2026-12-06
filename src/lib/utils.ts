@@ -1,5 +1,8 @@
 import { type ClassValue, clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
+import { format, addDays, addWeeks, startOfWeek, endOfWeek, eachDayOfInterval, isSameDay } from 'date-fns';
+
+export { format, addDays, addWeeks, startOfWeek, endOfWeek, eachDayOfInterval, isSameDay };
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
