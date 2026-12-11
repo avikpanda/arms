@@ -1,4 +1,3 @@
-// @ts-nocheck
 'use client';
 
 import { NavigationMenu, NavigationMenuItem, NavigationMenuLink, NavigationMenuList, NavigationMenuTrigger } from '@/components/ui/navigation-menu';
@@ -8,10 +7,6 @@ import {
   Users,
   Calendar,
   ClipboardList,
-  AlertTriangle,
-  Settings,
-  Clock,
-  BarChart2,
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -23,12 +18,9 @@ interface SidebarProps {
 
 const navigation = [
   { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard, roles: ['MANAGER', 'SENIOR_DEVELOPER', 'DEVELOPER'] },
-  { name: 'Resources', href: '/dashboard/resources', icon: Users, roles: ['MANAGER', 'SENIOR_DEVELOPER'] },
-  { name: 'Capacity Planner', href: '/dashboard/planner', icon: Calendar, roles: ['MANAGER'] },
-  { name: 'Breakdowns', href: '/dashboard/breakdowns', icon: ClipboardList, roles: ['MANAGER', 'SENIOR_DEVELOPER', 'DEVELOPER'] },
-  { name: 'Delivery Risks', href: '/dashboard/risks', icon: AlertTriangle, roles: ['MANAGER', 'SENIOR_DEVELOPER'] },
-  { name: 'Team Health', href: '/dashboard/health', icon: BarChart2, roles: ['MANAGER'] },
-  { name: 'Settings', href: '/dashboard/settings', icon: Settings, roles: ['MANAGER'] },
+  { name: 'Resources', href: '/resources', icon: Users, roles: ['MANAGER', 'SENIOR_DEVELOPER'] },
+  { name: 'Capacity Planner', href: '/planner', icon: Calendar, roles: ['MANAGER'] },
+  { name: 'Breakdowns', href: '/breakdowns', icon: ClipboardList, roles: ['MANAGER', 'SENIOR_DEVELOPER', 'DEVELOPER'] },
 ];
 
 export function Sidebar({ user }: SidebarProps) {

@@ -1,17 +1,19 @@
 'use client';
 
 import { useState, useMemo, useCallback } from 'react';
-import { ResourceWithCapacity, AllocationWithDetails, JiraIssueData } from '@/types';
+import { ResourceWithCapacity, AllocationWithDetails } from '@/types';
+import { JiraIssue } from '@prisma/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn, format, getWeekRange, addDays, addWeeks, startOfWeek, endOfWeek, eachDayOfInterval, isSameDay, formatHours } from '@/lib/utils';
-import { MoreHorizontal, Plus, ChevronLeft, ChevronRight, Today, Calendar, AlertTriangle, Users } from 'lucide-react';
+import { MoreHorizontal, Plus, ChevronLeft, ChevronRight, Calendar, AlertTriangle, Users } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
-import { Form, FormField, FormItem, FormLabel, FormControl, FormDescription, FormMessage, useForm } from '@/components/ui/form';
+import { Form, FormField, FormItem, FormLabel, FormControl, FormDescription, FormMessage } from '@/components/ui/form';
+import { useForm } from 'react-hook-form';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -37,7 +39,7 @@ type AllocationFormData = z.infer<typeof allocationSchema>;
 interface PlannerViewProps {
   resources: ResourceWithCapacity[];
   allocations: AllocationWithDetails[];
-  issues: JiraIssueData[];
+  issues: JiraIssue[];
 }
 
 const WEEK_COUNT = 12;
@@ -111,7 +113,7 @@ export function PlannerView({ resources, allocations, issues }: PlannerViewProps
                 <ChevronLeft className="h-4 w-4" />
               </Button>
               <Button variant="outline" size="sm" onClick={goToToday}>
-                <Today className="h-4 w-4 mr-1" />
+                <Calendar className="h-4 w-4 mr-1" />
                 This Week
               </Button>
               <Button variant="outline" size="sm" onClick={() => navigateWeek(1)}>
@@ -369,7 +371,7 @@ function AllocationDialog({
   onClose: () => void;
   initialData?: Partial<AllocationFormData>;
   resources: ResourceWithCapacity[];
-  issues: JiraIssueData[];
+  issues: JiraIssue[];
   onSubmit: (data: AllocationFormData) => Promise<void>;
 }) {
   const form = useForm<AllocationFormData>({
@@ -406,20 +408,21 @@ function AllocationDialog({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Resource</FormLabel>
-                  <FormControl>
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select resource" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {resources.map((r) => (
-                          <SelectItem key={r.id} value={r.id}>
-                            {r.user.name} ({r.role})
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </FormControl>
+                  <Select
+                    onValueChange={(value) => field.onChange(value as string)}
+                    defaultValue={field.value}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select resource" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {resources.map((r) => (
+                        <SelectItem key={r.id} value={r.id}>
+                          {r.user.name} ({r.role})
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                   <FormMessage />
                 </FormItem>
               )}
@@ -431,20 +434,21 @@ function AllocationDialog({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Issue</FormLabel>
-                  <FormControl>
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select issue" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {issues.map((i) => (
-                          <SelectItem key={i.id} value={i.id}>
-                            {i.jiraId}: {i.title}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </FormControl>
+                  <Select
+                    onValueChange={(value) => field.onChange(value as string)}
+                    defaultValue={field.value}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select issue" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {issues.map((i) => (
+                        <SelectItem key={i.id} value={i.id}>
+                          {i.jiraId}: {i.title}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                   <FormMessage />
                 </FormItem>
               )}
@@ -458,7 +462,12 @@ function AllocationDialog({
                   <FormItem>
                     <FormLabel>Start Date</FormLabel>
                     <FormControl>
-                      <Input type="date" {...field} />
+                      <Input
+                        type="date"
+                        value={field.value ? format(field.value as Date, 'yyyy-MM-dd') : ''}
+                        onChange={(e) => (field as any).onChange(e.target.value)}
+                        onBlur={field.onBlur}
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -471,7 +480,12 @@ function AllocationDialog({
                   <FormItem>
                     <FormLabel>End Date</FormLabel>
                     <FormControl>
-                      <Input type="date" {...field} />
+                      <Input
+                        type="date"
+                        value={field.value ? format(field.value as Date, 'yyyy-MM-dd') : ''}
+                        onChange={(e) => (field as any).onChange(e.target.value)}
+                        onBlur={field.onBlur}
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>

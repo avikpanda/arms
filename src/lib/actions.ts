@@ -53,7 +53,7 @@ export async function createResource(formData: FormData) {
     },
   });
 
-  revalidatePath('/dashboard/resources');
+  revalidatePath('/resources');
   return resource;
 }
 
@@ -73,7 +73,7 @@ export async function updateResource(resourceId: string, formData: FormData) {
     },
   });
 
-  revalidatePath('/dashboard/resources');
+  revalidatePath('/resources');
   return resource;
 }
 
@@ -88,7 +88,7 @@ export async function deleteResource(resourceId: string) {
     data: { isActive: false },
   });
 
-  revalidatePath('/dashboard/resources');
+  revalidatePath('/resources');
 }
 
 // Allocation actions
@@ -125,7 +125,7 @@ export async function createAllocation(formData: FormData) {
     },
   });
 
-  revalidatePath('/dashboard/planner');
+  revalidatePath('/planner');
   return allocation;
 }
 
@@ -146,7 +146,7 @@ export async function updateAllocation(allocationId: string, formData: FormData)
     },
   });
 
-  revalidatePath('/dashboard/planner');
+  revalidatePath('/planner');
   return allocation;
 }
 
@@ -157,7 +157,7 @@ export async function deleteAllocation(allocationId: string) {
   }
 
   await prisma.allocation.delete({ where: { id: allocationId } });
-  revalidatePath('/dashboard/planner');
+  revalidatePath('/planner');
 }
 
 // Leave actions
@@ -194,7 +194,7 @@ export async function createLeave(formData: FormData) {
     },
   });
 
-  revalidatePath('/dashboard/resources');
+  revalidatePath('/resources');
   return leave;
 }
 
@@ -213,7 +213,7 @@ export async function approveLeave(leaveId: string) {
     },
   });
 
-  revalidatePath('/dashboard/resources');
+  revalidatePath('/resources');
   return leave;
 }
 
@@ -232,7 +232,7 @@ export async function rejectLeave(leaveId: string) {
     },
   });
 
-  revalidatePath('/dashboard/resources');
+  revalidatePath('/resources');
   return leave;
 }
 
@@ -294,7 +294,7 @@ export async function createBreakdown(formData: FormData) {
     },
   });
 
-  revalidatePath('/dashboard/breakdowns');
+  revalidatePath('/breakdowns');
   return breakdown;
 }
 
@@ -324,7 +324,7 @@ export async function submitBreakdown(breakdownId: string) {
     });
   }
 
-  revalidatePath('/dashboard/breakdowns');
+  revalidatePath('/breakdowns');
   return breakdown;
 }
 
@@ -361,7 +361,7 @@ export async function reviewBreakdown(breakdownId: string, action: 'APPROVE' | '
     },
   });
 
-  revalidatePath('/dashboard/breakdowns');
+  revalidatePath('/breakdowns');
   return review;
 }
 
@@ -382,16 +382,21 @@ export async function updateChecklistItem(itemId: string, status: ChecklistItemS
     },
   });
 
+  const existingItem = await prisma.breakdownItem.findUnique({
+    where: { id: itemId },
+    select: { startedAt: true },
+  });
+
   await prisma.breakdownItem.update({
     where: { id: itemId },
     data: {
       status,
-      ...(status === ChecklistItemStatus.IN_PROGRESS && !update.startedAt && { startedAt: new Date() }),
+      ...(status === ChecklistItemStatus.IN_PROGRESS && !existingItem?.startedAt && { startedAt: new Date() }),
       ...(status === ChecklistItemStatus.COMPLETED && { completedAt: new Date() }),
     },
   });
 
-  revalidatePath('/dashboard/breakdowns');
+  revalidatePath('/breakdowns');
   return update;
 }
 

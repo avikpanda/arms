@@ -1,5 +1,7 @@
 'use client';
 
+'use client';
+
 import { ResourceWithCapacity } from '@/types';
 import { UserRole } from '@prisma/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -25,7 +27,7 @@ export function ResourcesTable({ resources, userRole }: ResourcesTableProps) {
         <CardContent className="py-12 text-center">
           <p className="text-muted-foreground">No resources found</p>
           {canManage && (
-            <Button variant="outline" className="mt-4" onClick={() => document.getElementById('resource-form-dialog')?.showModal()}>
+            <Button variant="outline" className="mt-4" onClick={() => (document.getElementById('resource-form-dialog') as HTMLDialogElement)?.showModal()}>
               Add your first resource
             </Button>
           )}

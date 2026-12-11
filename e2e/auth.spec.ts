@@ -46,20 +46,20 @@ test.describe('Dashboard', () => {
   });
 
   test('should navigate to resources page', async ({ page }) => {
-    await page.click('a[href="/dashboard/resources"]');
-    await expect(page).toHaveURL(/\/dashboard\/resources/);
+    await page.click('a[href="/resources"]');
+    await expect(page).toHaveURL(/\/resources/);
     await expect(page.locator('h1')).toContainText('Resources');
   });
 
   test('should navigate to planner page', async ({ page }) => {
-    await page.click('a[href="/dashboard/planner"]');
-    await expect(page).toHaveURL(/\/dashboard\/planner/);
+    await page.click('a[href="/planner"]');
+    await expect(page).toHaveURL(/\/planner/);
     await expect(page.locator('h1')).toContainText('Capacity Planner');
   });
 
   test('should navigate to breakdowns page', async ({ page }) => {
-    await page.click('a[href="/dashboard/breakdowns"]');
-    await expect(page).toHaveURL(/\/dashboard\/breakdowns/);
+    await page.click('a[href="/breakdowns"]');
+    await expect(page).toHaveURL(/\/breakdowns/);
     await expect(page.locator('h1')).toContainText('Engineering Breakdowns');
   });
 });
@@ -68,7 +68,7 @@ test.describe('Resources', () => {
   test.use({ storageState: 'e2e/.auth/manager.json' });
 
   test.beforeEach(async ({ page }) => {
-    await page.goto('/dashboard/resources');
+    await page.goto('/resources');
   });
 
   test('should display resources table', async ({ page }) => {
@@ -91,7 +91,7 @@ test.describe('Planner', () => {
   test.use({ storageState: 'e2e/.auth/manager.json' });
 
   test.beforeEach(async ({ page }) => {
-    await page.goto('/dashboard/planner');
+    await page.goto('/planner');
   });
 
   test('should display planner timeline', async ({ page }) => {
@@ -106,7 +106,7 @@ test.describe('Breakdowns', () => {
   test.use({ storageState: 'e2e/.auth/user.json' });
 
   test.beforeEach(async ({ page }) => {
-    await page.goto('/dashboard/breakdowns');
+    await page.goto('/breakdowns');
   });
 
   test('should display breakdowns table', async ({ page }) => {

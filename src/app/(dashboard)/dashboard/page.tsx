@@ -7,6 +7,7 @@ import { UpcomingRisks } from '@/components/dashboard/upcoming-risks';
 import { TeamUtilization } from '@/components/dashboard/team-utilization';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { UserRole } from '@prisma/client';
+import type { RiskWithContext } from '@/types';
 
 async function getDashboardData(userId: string, role: UserRole) {
   const isManager = role === 'MANAGER';
@@ -14,7 +15,7 @@ async function getDashboardData(userId: string, role: UserRole) {
 
   // Get user's resources (if developer) or team resources (if manager/senior)
   let resourceIds: string[] = [];
-  
+
   if (role === 'DEVELOPER') {
     const resource = await prisma.resource.findUnique({
       where: { userId },
@@ -22,10 +23,12 @@ async function getDashboardData(userId: string, role: UserRole) {
     });
     if (resource) resourceIds = [resource.id];
   } else {
+    // Managers see all resources; seniors see resources they review
     const resources = await prisma.resource.findMany({
-      where: isManager ? {} : { 
-        // Seniors see resources they review
-        breakdownsReviewed: { some: { reviewerId: userId } }
+      where: isManager ? {} : {
+        user: {
+          breakdowns: { some: { reviewerId: userId } }
+        }
       },
       select: { id: true },
     });
@@ -52,9 +55,7 @@ async function getDashboardData(userId: string, role: UserRole) {
     }),
     prisma.breakdown.count({
       where: {
-        developerId: { in: resourceIds.map(id => 
-          // This is a simplification - in reality we'd need to join
-        )},
+        developerId: { in: resourceIds },
         status: { in: ['DRAFT', 'SUBMITTED'] },
       },
     }),
@@ -85,11 +86,7 @@ async function getDashboardData(userId: string, role: UserRole) {
       where: { isResolved: false, resourceId: { in: resourceIds } },
       orderBy: [{ severity: 'desc' }, { createdAt: 'desc' }],
       take: 5,
-      include: {
-        resource: { include: { user: { select: { name: true } } } },
-        issue: { select: { jiraId: true, title: true } },
-      },
-    }),
+    }) as any as RiskWithContext[],
     // Team utilization would be calculated from capacity service
     Promise.resolve([] as any[]),
   ]);

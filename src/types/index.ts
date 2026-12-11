@@ -1,4 +1,4 @@
-import { UserRole, ResourceRole, WorkingDay, LeaveType, LeaveStatus, AllocationUnit, BreakdownStatus, ChecklistItemStatus, ReviewAction, RiskSeverity, RiskType, IntegrationProvider, SyncStatus } from '@prisma/client';
+import { UserRole, ResourceRole, WorkingDay, LeaveType, LeaveStatus, AllocationUnit, BreakdownStatus, ChecklistItemStatus, ReviewAction, RiskSeverity, RiskType, IntegrationProvider, SyncStatus, ProtectedBuffer } from '@prisma/client';
 
 // Extended session user
 export interface SessionUser {
@@ -86,12 +86,16 @@ export interface BreakdownWithItems {
     jiraId: string;
     title: string;
     issueType: string;
+    status: string;
+    dueDate: Date | null;
+    url: string;
   };
   developer: {
     id: string;
     name: string | null;
     email: string;
-  };
+    avatarUrl: string | null;
+  } | null;
   reviewer?: {
     id: string;
     name: string | null;
@@ -157,6 +161,25 @@ export interface ReviewComment {
     name: string | null;
     email: string;
   };
+}
+
+// Activity
+export interface Activity {
+  id: string;
+  userId: string;
+  action: string;
+  entityType: string;
+  entityId: string;
+  oldData: unknown;
+  newData: unknown;
+  ipAddress: string | null;
+  userAgent: string | null;
+  createdAt: Date;
+  user: {
+    id?: string;
+    name: string | null;
+    email: string;
+  } | null;
 }
 
 // Risk with context

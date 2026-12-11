@@ -3,14 +3,13 @@ import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
 import { UserRole } from '@prisma/client';
 import { BreakdownsTable } from '@/components/breakdowns/breakdowns-table';
-import { BreakdownDetailDialog } from '@/components/breakdowns/breakdown-detail-dialog';
 
 async function getBreakdowns(userId: string, role: UserRole) {
   const isManager = role === 'MANAGER';
   const isSenior = role === 'SENIOR_DEVELOPER';
   const isDeveloper = role === 'DEVELOPER';
 
-  let where: any = {};
+  const where: any = {};
 
   if (isDeveloper) {
     // Developer sees their own breakdowns
@@ -27,14 +26,14 @@ async function getBreakdowns(userId: string, role: UserRole) {
   const breakdowns = await prisma.breakdown.findMany({
     where,
     include: {
-      issue: { select: { jiraId: true, title: true, issueType: true, status: true, dueDate: true } },
-      developer: { include: { user: { select: { name: true, email: true, avatarUrl: true } } } },
-      reviewer: { select: { name: true, email: true } },
-      items: { orderBy: { order: 'asc' } },
-      reviews: { orderBy: { createdAt: 'desc' }, take: 1 },
+      issue: { select: { id: true, jiraId: true, title: true, issueType: true, status: true, dueDate: true } },
+      developer: { select: { id: true, name: true, email: true, avatarUrl: true } },
+      reviewer: { select: { id: true, name: true, email: true } },
+      items: { orderBy: { order: 'asc' }, include: { updates: { include: { author: true } } } },
+      reviews: { orderBy: { createdAt: 'desc' }, take: 1, include: { reviewer: true, comments: { include: { author: true } } } },
     },
     orderBy: { createdAt: 'desc' },
-  });
+  }) as any;
 
   return breakdowns;
 }
@@ -60,7 +59,6 @@ export default async function BreakdownsPage() {
       </div>
 
       <BreakdownsTable breakdowns={breakdowns} userRole={userRole} />
-      <BreakdownDetailDialog />
     </div>
   );
 }

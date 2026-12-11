@@ -29,7 +29,7 @@ export const teamSchema = z.object({
 export const teamUpdateSchema = teamSchema.partial();
 
 // Leave validations
-export const leaveSchema = z.object({
+export const leaveBaseSchema = z.object({
   resourceId: z.string().cuid('Invalid resource ID'),
   type: z.nativeEnum(LeaveType),
   startDate: z.coerce.date(),
@@ -37,21 +37,25 @@ export const leaveSchema = z.object({
   isHalfDay: z.boolean().default(false),
   halfDayPeriod: z.enum(['MORNING', 'AFTERNOON']).nullable().optional(),
   reason: z.string().max(1000).optional(),
-}).refine((data) => data.endDate >= data.startDate, {
-  message: 'End date must be after or equal to start date',
-  path: ['endDate'],
-}).refine((data) => {
-  if (data.isHalfDay && !data.halfDayPeriod) return false;
-  return true;
-}, {
-  message: 'Half day period is required when isHalfDay is true',
-  path: ['halfDayPeriod'],
 });
 
-export const leaveUpdateSchema = leaveSchema.partial().omit({ resourceId: true });
+export const leaveSchema = leaveBaseSchema
+  .refine((data) => data.endDate >= data.startDate, {
+    message: 'End date must be after or equal to start date',
+    path: ['endDate'],
+  })
+  .refine((data) => {
+    if (data.isHalfDay && !data.halfDayPeriod) return false;
+    return true;
+  }, {
+    message: 'Half day period is required when isHalfDay is true',
+    path: ['halfDayPeriod'],
+  });
+
+export const leaveUpdateSchema = leaveBaseSchema.partial().omit({ resourceId: true });
 
 // Allocation validations
-export const allocationSchema = z.object({
+export const allocationBaseSchema = z.object({
   resourceId: z.string().cuid('Invalid resource ID'),
   issueId: z.string().cuid('Invalid issue ID'),
   startDate: z.coerce.date(),
@@ -59,12 +63,14 @@ export const allocationSchema = z.object({
   allocatedHours: z.number().min(0.25, 'Minimum allocation is 0.25 hours'),
   unit: z.nativeEnum(AllocationUnit).default(AllocationUnit.HOURS),
   isFixed: z.boolean().default(false),
-}).refine((data) => data.endDate >= data.startDate, {
+});
+
+export const allocationSchema = allocationBaseSchema.refine((data) => data.endDate >= data.startDate, {
   message: 'End date must be after or equal to start date',
   path: ['endDate'],
 });
 
-export const allocationUpdateSchema = allocationSchema.partial().omit({ resourceId: true, issueId: true });
+export const allocationUpdateSchema = allocationBaseSchema.partial().omit({ resourceId: true, issueId: true });
 
 // Breakdown validations
 export const breakdownItemSchema = z.object({

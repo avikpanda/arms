@@ -11,8 +11,8 @@ async function getPlannerData(userId: string, role: UserRole) {
     prisma.resource.findMany({
       where: { isActive: true, ...(isManager ? {} : { userId }) },
       include: {
-        user: { select: { name: true, email: true, avatarUrl: true } },
-        team: { select: { name: true } },
+        user: { select: { id: true, name: true, email: true, avatarUrl: true } },
+        team: { select: { id: true, name: true } },
         allocations: {
           where: { endDate: { gte: new Date() } },
           include: { issue: { select: { jiraId: true, title: true, issueType: true, status: true, dueDate: true } } },
@@ -25,7 +25,7 @@ async function getPlannerData(userId: string, role: UserRole) {
       where: { endDate: { gte: new Date() } },
       include: {
         resource: { include: { user: { select: { name: true } } } },
-        issue: { select: { jiraId: true, title: true, issueType: true, status: true, dueDate: true } },
+        issue: { select: { id: true, jiraId: true, title: true, issueType: true, status: true, dueDate: true, url: true } },
       },
     }),
     prisma.jiraIssue.findMany({
@@ -35,7 +35,7 @@ async function getPlannerData(userId: string, role: UserRole) {
     }),
   ]);
 
-  return { resources, allocations, issues };
+  return { resources: resources as any, allocations, issues: issues as any };
 }
 
 export default async function PlannerPage() {

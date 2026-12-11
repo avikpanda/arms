@@ -1,14 +1,41 @@
-import { PrismaClient, UserRole, ResourceRole, WorkingDay, LeaveType, LeaveStatus, AllocationUnit, BreakdownStatus, ChecklistItemStatus } from '@prisma/client';
+import { PrismaClient, UserRole, ResourceRole, WorkingDay, LeaveType, LeaveStatus, AllocationUnit, BreakdownStatus, ChecklistItemStatus, ReviewAction, RiskSeverity, RiskType } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 
 const prisma = new PrismaClient();
 
 async function main() {
-  console.log('🌱 Seeding database...');
+  console.log('🌱 Seeding ARMS database...');
 
-  // Create users
+  // Clean existing data (in reverse dependency order)
+  await prisma.checklistUpdate.deleteMany();
+  await prisma.reviewComment.deleteMany();
+  await prisma.review.deleteMany();
+  await prisma.breakdownItem.deleteMany();
+  await prisma.breakdown.deleteMany();
+  await prisma.allocation.deleteMany();
+  await prisma.deliveryRisk.deleteMany();
+  await prisma.notification.deleteMany();
+  await prisma.activity.deleteMany();
+  await prisma.figmaLink.deleteMany();
+  await prisma.issueDependency.deleteMany();
+  await prisma.jiraIssue.deleteMany();
+  await prisma.jiraProject.deleteMany();
+  await prisma.leave.deleteMany();
+  await prisma.holiday.deleteMany();
+  await prisma.protectedBuffer.deleteMany();
+  await prisma.resource.deleteMany();
+  await prisma.team.deleteMany();
+  await prisma.user.deleteMany();
+
+  console.log('🗑️  Cleared existing data');
+
   const passwordHash = await bcrypt.hash('password123', 12);
 
+  // ============================================
+  // USERS
+  // ============================================
+
+  // Manager
   const manager = await prisma.user.upsert({
     where: { email: 'manager@arms.dev' },
     update: {},
@@ -21,11 +48,12 @@ async function main() {
     },
   });
 
-  const senior1 = await prisma.user.upsert({
-    where: { email: 'senior1@arms.dev' },
+  // Senior Developer / Reviewer
+  const seniorDev = await prisma.user.upsert({
+    where: { email: 'senior@arms.dev' },
     update: {},
     create: {
-      email: 'senior1@arms.dev',
+      email: 'senior@arms.dev',
       name: 'Sarah Senior',
       role: UserRole.SENIOR_DEVELOPER,
       passwordHash,
@@ -33,147 +61,104 @@ async function main() {
     },
   });
 
-  const senior2 = await prisma.user.upsert({
-    where: { email: 'senior2@arms.dev' },
+  // Developers
+  const dev1 = await prisma.user.upsert({
+    where: { email: 'dev1@arms.dev' },
     update: {},
     create: {
-      email: 'senior2@arms.dev',
-      name: 'Mike Senior',
-      role: UserRole.SENIOR_DEVELOPER,
+      email: 'dev1@arms.dev',
+      name: 'Alice Chen',
+      role: UserRole.DEVELOPER,
       passwordHash,
       emailVerified: new Date(),
     },
   });
 
-  const developers = await Promise.all([
-    prisma.user.upsert({
-      where: { email: 'dev1@arms.dev' },
-      update: {},
-      create: { email: 'dev1@arms.dev', name: 'Alice Developer', role: UserRole.DEVELOPER, passwordHash, emailVerified: new Date() },
-    }),
-    prisma.user.upsert({
-      where: { email: 'dev2@arms.dev' },
-      update: {},
-      create: { email: 'dev2@arms.dev', name: 'Bob Developer', role: UserRole.DEVELOPER, passwordHash, emailVerified: new Date() },
-    }),
-    prisma.user.upsert({
-      where: { email: 'dev3@arms.dev' },
-      update: {},
-      create: { email: 'dev3@arms.dev', name: 'Carol Developer', role: UserRole.DEVELOPER, passwordHash, emailVerified: new Date() },
-    }),
-    prisma.user.upsert({
-      where: { email: 'dev4@arms.dev' },
-      update: {},
-      create: { email: 'dev4@arms.dev', name: 'David Developer', role: UserRole.DEVELOPER, passwordHash, emailVerified: new Date() },
-    }),
-    prisma.user.upsert({
-      where: { email: 'dev5@arms.dev' },
-      update: {},
-      create: { email: 'dev5@arms.dev', name: 'Eve Developer', role: UserRole.DEVELOPER, passwordHash, emailVerified: new Date() },
-    }),
-  ]);
-
-  // Create teams
-  const frontendTeam = await prisma.team.upsert({
-    where: { id: 'frontend-team' },
+  const dev2 = await prisma.user.upsert({
+    where: { email: 'dev2@arms.dev' },
     update: {},
     create: {
-      id: 'frontend-team',
-      name: 'Frontend Team',
-      description: 'React, TypeScript, Next.js specialists',
-      managerId: manager.id,
+      email: 'dev2@arms.dev',
+      name: 'Bob Rivera',
+      role: UserRole.DEVELOPER,
+      passwordHash,
+      emailVerified: new Date(),
     },
   });
 
-  const backendTeam = await prisma.team.upsert({
-    where: { id: 'backend-team' },
-    update: {},
-    create: {
-      id: 'backend-team',
-      name: 'Backend Team',
-      description: 'Node.js, Go, PostgreSQL specialists',
-      managerId: manager.id,
-    },
-  });
+  console.log('✅ Users created');
 
-  const platformTeam = await prisma.team.upsert({
-    where: { id: 'platform-team' },
-    update: {},
-    create: {
+  // ============================================
+  // TEAMS
+  // ============================================
+
+  const platformTeam = await prisma.team.create({
+    data: {
       id: 'platform-team',
       name: 'Platform Team',
-      description: 'DevOps, Infrastructure, CI/CD',
+      description: 'Platform engineering - infrastructure, CI/CD, developer tools',
       managerId: manager.id,
     },
   });
 
-  // Create resources
-  const resources = await Promise.all([
-    prisma.resource.upsert({
-      where: { userId: developers[0].id },
-      update: {},
-      create: {
-        userId: developers[0].id,
-        employeeId: 'EMP-001',
-        role: ResourceRole.FRONTEND,
-        teamId: frontendTeam.id,
-        dailyHours: 8,
-        workingDays: [WorkingDay.MONDAY, WorkingDay.TUESDAY, WorkingDay.WEDNESDAY, WorkingDay.THURSDAY, WorkingDay.FRIDAY],
-      },
-    }),
-    prisma.resource.upsert({
-      where: { userId: developers[1].id },
-      update: {},
-      create: {
-        userId: developers[1].id,
-        employeeId: 'EMP-002',
-        role: ResourceRole.FRONTEND,
-        teamId: frontendTeam.id,
-        dailyHours: 8,
-        workingDays: [WorkingDay.MONDAY, WorkingDay.TUESDAY, WorkingDay.WEDNESDAY, WorkingDay.THURSDAY, WorkingDay.FRIDAY],
-      },
-    }),
-    prisma.resource.upsert({
-      where: { userId: developers[2].id },
-      update: {},
-      create: {
-        userId: developers[2].id,
-        employeeId: 'EMP-003',
-        role: ResourceRole.BACKEND,
-        teamId: backendTeam.id,
-        dailyHours: 8,
-        workingDays: [WorkingDay.MONDAY, WorkingDay.TUESDAY, WorkingDay.WEDNESDAY, WorkingDay.THURSDAY, WorkingDay.FRIDAY],
-      },
-    }),
-    prisma.resource.upsert({
-      where: { userId: developers[3].id },
-      update: {},
-      create: {
-        userId: developers[3].id,
-        employeeId: 'EMP-004',
-        role: ResourceRole.BACKEND,
-        teamId: backendTeam.id,
-        dailyHours: 8,
-        workingDays: [WorkingDay.MONDAY, WorkingDay.TUESDAY, WorkingDay.WEDNESDAY, WorkingDay.THURSDAY, WorkingDay.FRIDAY],
-      },
-    }),
-    prisma.resource.upsert({
-      where: { userId: developers[4].id },
-      update: {},
-      create: {
-        userId: developers[4].id,
-        employeeId: 'EMP-005',
-        role: ResourceRole.DEVOPS,
-        teamId: platformTeam.id,
-        dailyHours: 8,
-        workingDays: [WorkingDay.MONDAY, WorkingDay.TUESDAY, WorkingDay.WEDNESDAY, WorkingDay.THURSDAY, WorkingDay.FRIDAY],
-      },
-    }),
-  ]);
+  console.log('✅ Teams created');
 
-  // Create protected buffers
+  // ============================================
+  // RESOURCES
+  // ============================================
+
+  const managerResource = await prisma.resource.create({
+    data: {
+      userId: manager.id,
+      employeeId: 'EMP-000',
+      role: ResourceRole.TECH_LEAD,
+      teamId: platformTeam.id,
+      dailyHours: 8,
+      workingDays: [WorkingDay.MONDAY, WorkingDay.TUESDAY, WorkingDay.WEDNESDAY, WorkingDay.THURSDAY, WorkingDay.FRIDAY],
+    },
+  });
+
+  const seniorResource = await prisma.resource.create({
+    data: {
+      userId: seniorDev.id,
+      employeeId: 'EMP-001',
+      role: ResourceRole.FULLSTACK,
+      teamId: platformTeam.id,
+      dailyHours: 8,
+      workingDays: [WorkingDay.MONDAY, WorkingDay.TUESDAY, WorkingDay.WEDNESDAY, WorkingDay.THURSDAY, WorkingDay.FRIDAY],
+    },
+  });
+
+  const dev1Resource = await prisma.resource.create({
+    data: {
+      userId: dev1.id,
+      employeeId: 'EMP-002',
+      role: ResourceRole.FRONTEND,
+      teamId: platformTeam.id,
+      dailyHours: 8,
+      workingDays: [WorkingDay.MONDAY, WorkingDay.TUESDAY, WorkingDay.WEDNESDAY, WorkingDay.THURSDAY, WorkingDay.FRIDAY],
+    },
+  });
+
+  const dev2Resource = await prisma.resource.create({
+    data: {
+      userId: dev2.id,
+      employeeId: 'EMP-003',
+      role: ResourceRole.BACKEND,
+      teamId: platformTeam.id,
+      dailyHours: 8,
+      workingDays: [WorkingDay.MONDAY, WorkingDay.TUESDAY, WorkingDay.WEDNESDAY, WorkingDay.THURSDAY, WorkingDay.FRIDAY],
+    },
+  });
+
+  console.log('✅ Resources created');
+
+  // ============================================
+  // PROTECTED BUFFERS
+  // ============================================
+
   await Promise.all(
-    resources.map((resource) =>
+    [managerResource, seniorResource, dev1Resource, dev2Resource].map((resource) =>
       prisma.protectedBuffer.createMany({
         data: [
           { resourceId: resource.id, name: 'Learning & Development', hoursPerWeek: 4 },
@@ -185,38 +170,12 @@ async function main() {
     )
   );
 
-  // Create holidays
-  const now = new Date();
-  const holidays = [
-    { name: 'New Year', date: new Date(now.getFullYear(), 0, 1) },
-    { name: 'Independence Day', date: new Date(now.getFullYear(), 6, 4) },
-    { name: 'Thanksgiving', date: new Date(now.getFullYear(), 10, 28) },
-    { name: 'Christmas', date: new Date(now.getFullYear(), 11, 25) },
-  ];
+  console.log('✅ Protected buffers created');
 
-  await Promise.all(
-    resources.map((resource) =>
-      prisma.holiday.createMany({
-        data: holidays.map((h) => ({ resourceId: resource.id, name: h.name, date: h.date, isRecurring: true })),
-        skipDuplicates: true,
-      })
-    )
-  );
+  // ============================================
+  // JIRA PROJECTS AND ISSUES
+  // ============================================
 
-  // Create leaves
-  const startOfNextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
-  const endOfNextMonth = new Date(now.getFullYear(), now.getMonth() + 2, 0);
-
-  await prisma.leave.createMany({
-    data: [
-      { resourceId: resources[0].id, type: LeaveType.ANNUAL, status: LeaveStatus.APPROVED, startDate: new Date(startOfNextMonth.getTime() + 3 * 86400000), endDate: new Date(startOfNextMonth.getTime() + 7 * 86400000), reason: 'Vacation' },
-      { resourceId: resources[2].id, type: LeaveType.SICK, status: LeaveStatus.APPROVED, startDate: new Date(startOfNextMonth.getTime() + 10 * 86400000), endDate: new Date(startOfNextMonth.getTime() + 11 * 86400000), reason: 'Medical leave' },
-      { resourceId: resources[4].id, type: LeaveType.PERSONAL, status: LeaveStatus.PENDING, startDate: new Date(startOfNextMonth.getTime() + 15 * 86400000), endDate: new Date(startOfNextMonth.getTime() + 15 * 86400000), isHalfDay: true, halfDayPeriod: 'MORNING', reason: 'Personal appointment' },
-    ],
-    skipDuplicates: true,
-  });
-
-  // Create Jira projects
   const jiraProject = await prisma.jiraProject.upsert({
     where: { key: 'ARMS' },
     update: {},
@@ -228,7 +187,6 @@ async function main() {
     },
   });
 
-  // Create Jira issues
   const issues = await Promise.all([
     prisma.jiraIssue.upsert({
       where: { jiraId: 'ARMS-101' },
@@ -240,9 +198,9 @@ async function main() {
         title: 'Resource Capacity Planning Engine',
         description: 'Build the core capacity calculation engine',
         status: 'In Progress',
-        assigneeEmail: developers[0].email,
+        assigneeEmail: dev1.email,
         startDate: new Date(),
-        dueDate: new Date(now.getTime() + 30 * 86400000),
+        dueDate: new Date(Date.now() + 30 * 86400000),
         storyPoints: 13,
         originalEstimate: 40,
         url: 'https://company.atlassian.net/browse/ARMS-101',
@@ -256,11 +214,11 @@ async function main() {
         projectId: jiraProject.id,
         issueType: 'Story',
         title: 'Timeline UI with drag-drop allocations',
-        description: 'Implement the visual planner with drag and drop',
-        status: 'To Do',
-        assigneeEmail: developers[1].email,
-        startDate: new Date(now.getTime() + 7 * 86400000),
-        dueDate: new Date(now.getTime() + 21 * 86400000),
+        description: 'Implement the visual planner with drag and drop rescheduling',
+        status: 'In Progress',
+        assigneeEmail: dev1.email,
+        startDate: new Date(Date.now() + 7 * 86400000),
+        dueDate: new Date(Date.now() + 21 * 86400000),
         storyPoints: 8,
         originalEstimate: 24,
         url: 'https://company.atlassian.net/browse/ARMS-102',
@@ -276,9 +234,9 @@ async function main() {
         title: 'Engineering breakdown workflow',
         description: 'Developer breakdown submission and senior review flow',
         status: 'To Do',
-        assigneeEmail: developers[2].email,
-        startDate: new Date(now.getTime() + 14 * 86400000),
-        dueDate: new Date(now.getTime() + 28 * 86400000),
+        assigneeEmail: dev2.email,
+        startDate: new Date(Date.now() + 14 * 86400000),
+        dueDate: new Date(Date.now() + 28 * 86400000),
         storyPoints: 5,
         originalEstimate: 16,
         url: 'https://company.atlassian.net/browse/ARMS-103',
@@ -294,9 +252,9 @@ async function main() {
         title: 'Jira integration sync',
         description: 'Sync issues, assignees, dates from Jira',
         status: 'In Progress',
-        assigneeEmail: developers[3].email,
+        assigneeEmail: dev2.email,
         startDate: new Date(),
-        dueDate: new Date(now.getTime() + 14 * 86400000),
+        dueDate: new Date(Date.now() + 14 * 86400000),
         storyPoints: 8,
         originalEstimate: 24,
         url: 'https://company.atlassian.net/browse/ARMS-104',
@@ -312,83 +270,114 @@ async function main() {
         title: 'Zoho People leave sync',
         description: 'Sync approved leaves from Zoho People',
         status: 'To Do',
-        assigneeEmail: developers[4].email,
-        startDate: new Date(now.getTime() + 21 * 86400000),
-        dueDate: new Date(now.getTime() + 28 * 86400000),
+        assigneeEmail: seniorDev.email,
+        startDate: new Date(Date.now() + 21 * 86400000),
+        dueDate: new Date(Date.now() + 28 * 86400000),
         storyPoints: 3,
         originalEstimate: 8,
         url: 'https://company.atlassian.net/browse/ARMS-105',
       },
     }),
-  ]);
-
-  // Create allocations
-  await Promise.all([
-    prisma.allocation.upsert({
-      where: { id: 'alloc-1' },
+    prisma.jiraIssue.upsert({
+      where: { jiraId: 'ARMS-106' },
       update: {},
       create: {
+        jiraId: 'ARMS-106',
+        projectId: jiraProject.id,
+        issueType: 'Bug',
+        title: 'Capacity calculation rounding error',
+        description: 'Rounding errors in weekly capacity totals',
+        status: 'To Do',
+        assigneeEmail: dev1.email,
+        startDate: new Date(Date.now() + 3 * 86400000),
+        dueDate: new Date(Date.now() + 7 * 86400000),
+        storyPoints: 2,
+        originalEstimate: 4,
+        url: 'https://company.atlassian.net/browse/ARMS-106',
+      },
+    }),
+    prisma.jiraIssue.upsert({
+      where: { jiraId: 'ARMS-107' },
+      update: {},
+      create: {
+        jiraId: 'ARMS-107',
+        projectId: jiraProject.id,
+        issueType: 'Task',
+        title: 'Delivery risk dashboard',
+        description: 'Build delivery risk identification and tracking dashboard',
+        status: 'To Do',
+        assigneeEmail: seniorDev.email,
+        startDate: new Date(Date.now() + 10 * 86400000),
+        dueDate: new Date(Date.now() + 17 * 86400000),
+        storyPoints: 5,
+        originalEstimate: 16,
+        url: 'https://company.atlassian.net/browse/ARMS-107',
+      },
+    }),
+  ]);
+
+  console.log('✅ Jira issues created');
+
+  // ============================================
+  // ALLOCATIONS
+  // ============================================
+
+  await Promise.all([
+    prisma.allocation.create({
+      data: {
         id: 'alloc-1',
-        resourceId: resources[0].id,
+        resourceId: dev1Resource.id,
         issueId: issues[0].id,
         startDate: new Date(),
-        endDate: new Date(now.getTime() + 30 * 86400000),
+        endDate: new Date(Date.now() + 30 * 86400000),
         allocatedHours: 32,
         unit: AllocationUnit.HOURS,
         createdBy: manager.id,
       },
     }),
-    prisma.allocation.upsert({
-      where: { id: 'alloc-2' },
-      update: {},
-      create: {
+    prisma.allocation.create({
+      data: {
         id: 'alloc-2',
-        resourceId: resources[1].id,
+        resourceId: dev1Resource.id,
         issueId: issues[1].id,
-        startDate: new Date(now.getTime() + 7 * 86400000),
-        endDate: new Date(now.getTime() + 21 * 86400000),
+        startDate: new Date(Date.now() + 7 * 86400000),
+        endDate: new Date(Date.now() + 21 * 86400000),
         allocatedHours: 24,
         unit: AllocationUnit.HOURS,
         createdBy: manager.id,
       },
     }),
-    prisma.allocation.upsert({
-      where: { id: 'alloc-3' },
-      update: {},
-      create: {
+    prisma.allocation.create({
+      data: {
         id: 'alloc-3',
-        resourceId: resources[2].id,
+        resourceId: dev2Resource.id,
         issueId: issues[2].id,
-        startDate: new Date(now.getTime() + 14 * 86400000),
-        endDate: new Date(now.getTime() + 28 * 86400000),
+        startDate: new Date(Date.now() + 14 * 86400000),
+        endDate: new Date(Date.now() + 28 * 86400000),
         allocatedHours: 16,
         unit: AllocationUnit.HOURS,
         createdBy: manager.id,
       },
     }),
-    prisma.allocation.upsert({
-      where: { id: 'alloc-4' },
-      update: {},
-      create: {
+    prisma.allocation.create({
+      data: {
         id: 'alloc-4',
-        resourceId: resources[3].id,
+        resourceId: dev2Resource.id,
         issueId: issues[3].id,
         startDate: new Date(),
-        endDate: new Date(now.getTime() + 14 * 86400000),
+        endDate: new Date(Date.now() + 14 * 86400000),
         allocatedHours: 24,
         unit: AllocationUnit.HOURS,
         createdBy: manager.id,
       },
     }),
-    prisma.allocation.upsert({
-      where: { id: 'alloc-5' },
-      update: {},
-      create: {
+    prisma.allocation.create({
+      data: {
         id: 'alloc-5',
-        resourceId: resources[4].id,
+        resourceId: seniorResource.id,
         issueId: issues[4].id,
-        startDate: new Date(now.getTime() + 21 * 86400000),
-        endDate: new Date(now.getTime() + 28 * 86400000),
+        startDate: new Date(Date.now() + 21 * 86400000),
+        endDate: new Date(Date.now() + 28 * 86400000),
         allocatedHours: 8,
         unit: AllocationUnit.HOURS,
         createdBy: manager.id,
@@ -396,134 +385,179 @@ async function main() {
     }),
   ]);
 
-  // Create breakdowns
-  const breakdown1 = await prisma.breakdown.upsert({
-    where: { id: 'breakdown-1' },
-    update: {},
-    create: {
+  console.log('✅ Allocations created');
+
+  // ============================================
+  // BREAKDOWNS
+  // ============================================
+
+  const breakdown1 = await prisma.breakdown.create({
+    data: {
       id: 'breakdown-1',
       issueId: issues[0].id,
-      developerId: resources[0].id,
-      reviewerId: senior1.id,
+      developerId: dev1.id,
+      reviewerId: seniorDev.id,
       status: BreakdownStatus.APPROVED,
       totalEstimatedHours: 40,
-      submittedAt: new Date(now.getTime() - 5 * 86400000),
-      reviewedAt: new Date(now.getTime() - 3 * 86400000),
-      approvedAt: new Date(now.getTime() - 2 * 86400000),
+      submittedAt: new Date(Date.now() - 5 * 86400000),
+      reviewedAt: new Date(Date.now() - 3 * 86400000),
+      approvedAt: new Date(Date.now() - 2 * 86400000),
     },
   });
 
-  const breakdown2 = await prisma.breakdown.upsert({
-    where: { id: 'breakdown-2' },
-    update: {},
-    create: {
+  const breakdown2 = await prisma.breakdown.create({
+    data: {
       id: 'breakdown-2',
       issueId: issues[1].id,
-      developerId: resources[1].id,
-      reviewerId: senior1.id,
+      developerId: dev1.id,
+      reviewerId: seniorDev.id,
       status: BreakdownStatus.UNDER_REVIEW,
       totalEstimatedHours: 24,
-      submittedAt: new Date(now.getTime() - 1 * 86400000),
+      submittedAt: new Date(Date.now() - 1 * 86400000),
     },
   });
 
-  const breakdown3 = await prisma.breakdown.upsert({
-    where: { id: 'breakdown-3' },
-    update: {},
-    create: {
+  const breakdown3 = await prisma.breakdown.create({
+    data: {
       id: 'breakdown-3',
       issueId: issues[2].id,
-      developerId: resources[2].id,
-      reviewerId: senior2.id,
+      developerId: dev2.id,
+      reviewerId: seniorDev.id,
       status: BreakdownStatus.DRAFT,
       totalEstimatedHours: 16,
     },
   });
 
-  // Create breakdown items
+  const breakdown4 = await prisma.breakdown.create({
+    data: {
+      id: 'breakdown-4',
+      issueId: issues[3].id,
+      developerId: dev2.id,
+      reviewerId: seniorDev.id,
+      status: BreakdownStatus.DRAFT,
+      totalEstimatedHours: 24,
+    },
+  });
+
+  console.log('✅ Breakdowns created');
+
+  // ============================================
+  // BREAKDOWN ITEMS
+  // ============================================
+
   await prisma.breakdownItem.createMany({
     data: [
-      { breakdownId: breakdown1.id, title: 'Design capacity calculation algorithm', description: 'Core algorithm for working days, leaves, buffers', estimatedHours: 8, order: 0, status: ChecklistItemStatus.COMPLETED, completedAt: new Date(now.getTime() - 2 * 86400000) },
-      { breakdownId: breakdown1.id, title: 'Implement daily capacity calculation', description: 'Per-day breakdown with holidays and leaves', estimatedHours: 12, order: 1, status: ChecklistItemStatus.COMPLETED, completedAt: new Date(now.getTime() - 1 * 86400000) },
-      { breakdownId: breakdown1.id, title: 'Weekly aggregation API', description: 'API endpoint for weekly capacity view', estimatedHours: 6, order: 2, status: ChecklistItemStatus.IN_PROGRESS, startedAt: new Date() },
-      { breakdownId: breakdown1.id, title: 'Unit tests for capacity engine', description: 'Comprehensive test coverage', estimatedHours: 8, order: 3, status: ChecklistItemStatus.NOT_STARTED },
-      { breakdownId: breakdown1.id, title: 'Integration with resource planner', description: 'Connect capacity to timeline UI', estimatedHours: 6, order: 4, status: ChecklistItemStatus.NOT_STARTED },
+      // Breakdown 1 - Approved
+      { breakdownId: breakdown1.id, title: 'Requirement analysis', description: 'Analyze capacity requirements and constraints', estimatedHours: 8, order: 0, status: ChecklistItemStatus.COMPLETED, completedAt: new Date(Date.now() - 4 * 86400000) },
+      { breakdownId: breakdown1.id, title: 'Architecture design', description: 'Design capacity calculation architecture', estimatedHours: 12, order: 1, status: ChecklistItemStatus.COMPLETED, completedAt: new Date(Date.now() - 3 * 86400000) },
+      { breakdownId: breakdown1.id, title: 'Core implementation', description: 'Implement capacity calculation logic', estimatedHours: 12, order: 2, status: ChecklistItemStatus.COMPLETED, completedAt: new Date(Date.now() - 1 * 86400000) },
+      { breakdownId: breakdown1.id, title: 'Unit tests', description: 'Write unit tests for capacity functions', estimatedHours: 8, order: 3, status: ChecklistItemStatus.COMPLETED, completedAt: new Date(Date.now() - 1 * 86400000) },
 
-      { breakdownId: breakdown2.id, title: 'Setup @dnd-kit for drag-drop', description: 'Install and configure drag-drop library', estimatedHours: 4, order: 0, status: ChecklistItemStatus.NOT_STARTED },
-      { breakdownId: breakdown2.id, title: 'Build timeline grid component', description: 'Week columns, resource rows, allocation bars', estimatedHours: 10, order: 1, status: ChecklistItemStatus.NOT_STARTED },
-      { breakdownId: breakdown2.id, title: 'Implement allocation drag-drop', description: 'Drag to move/resize allocations', estimatedHours: 6, order: 2, status: ChecklistItemStatus.NOT_STARTED },
-      { breakdownId: breakdown2.id, title: 'Over-allocation warnings', description: 'Visual indicators when capacity exceeded', estimatedHours: 4, order: 3, status: ChecklistItemStatus.NOT_STARTED },
+      // Breakdown 2 - Under Review
+      { breakdownId: breakdown2.id, title: 'Setup drag-drop library', description: 'Install and configure @dnd-kit', estimatedHours: 4, order: 0, status: ChecklistItemStatus.COMPLETED },
+      { breakdownId: breakdown2.id, title: 'Build timeline grid', description: 'Week columns, resource rows, allocation bars', estimatedHours: 10, order: 1, status: ChecklistItemStatus.IN_PROGRESS },
+      { breakdownId: breakdown2.id, title: 'Drag-drop interactions', description: 'Drag to move/resize allocations', estimatedHours: 6, order: 2, status: ChecklistItemStatus.NOT_STARTED },
+      { breakdownId: breakdown2.id, title: 'Over-allocation warnings', description: 'Visual indicators for capacity exceeded', estimatedHours: 4, order: 3, status: ChecklistItemStatus.NOT_STARTED },
 
-      { breakdownId: breakdown3.id, title: 'Breakdown submission form', description: 'Checklist builder with hours estimation', estimatedHours: 6, order: 0, status: ChecklistItemStatus.NOT_STARTED },
-      { breakdownId: breakdown3.id, title: 'Senior review workflow', description: 'Comment, suggest changes, approve/reject', estimatedHours: 6, order: 1, status: ChecklistItemStatus.NOT_STARTED },
-      { breakdownId: breakdown3.id, title: 'Progress tracking', description: 'Checklist item status updates', estimatedHours: 4, order: 2, status: ChecklistItemStatus.NOT_STARTED },
+      // Breakdown 3 - Draft
+      { breakdownId: breakdown3.id, title: 'Requirement analysis', description: 'Analyze breakdown requirements', estimatedHours: 4, order: 0, status: ChecklistItemStatus.NOT_STARTED },
+      { breakdownId: breakdown3.id, title: 'Breakdown checklist', description: 'Create engineering checklist items', estimatedHours: 6, order: 1, status: ChecklistItemStatus.NOT_STARTED },
+      { breakdownId: breakdown3.id, title: 'Estimate hours', description: 'Estimate effort for each item', estimatedHours: 4, order: 2, status: ChecklistItemStatus.NOT_STARTED },
+
+      // Breakdown 4 - Draft
+      { breakdownId: breakdown4.id, title: 'API integration', description: 'Integrate with Jira API', estimatedHours: 12, order: 0, status: ChecklistItemStatus.NOT_STARTED },
+      { breakdownId: breakdown4.id, title: 'Testing', description: 'Write integration tests', estimatedHours: 8, order: 1, status: ChecklistItemStatus.NOT_STARTED },
+      { breakdownId: breakdown4.id, title: 'Documentation', description: 'Write integration documentation', estimatedHours: 4, order: 2, status: ChecklistItemStatus.NOT_STARTED },
     ],
     skipDuplicates: true,
   });
 
-  // Create reviews
+  console.log('✅ Breakdown items created');
+
+  // ============================================
+  // REVIEWS
+  // ============================================
+
   await prisma.review.createMany({
     data: [
-      { breakdownId: breakdown1.id, reviewerId: senior1.id, action: 'APPROVE', comment: 'Looks good. Algorithm is solid and tests cover edge cases.' },
-      { breakdownId: breakdown2.id, reviewerId: senior1.id, action: 'COMMENT', comment: 'Please add tests for the drag-drop edge cases.' },
+      { breakdownId: breakdown1.id, reviewerId: seniorDev.id, action: ReviewAction.APPROVE, comment: 'Looks good. Architecture is solid and test coverage is comprehensive.' },
+      { breakdownId: breakdown2.id, reviewerId: seniorDev.id, action: ReviewAction.COMMENT, comment: 'Please add tests for drag-drop edge cases and accessibility.' },
     ],
     skipDuplicates: true,
   });
 
-  // Create Figma links
-  await prisma.figmaLink.createMany({
-    data: [
-      { issueId: issues[0].id, name: 'Capacity Engine Architecture', url: 'https://figma.com/file/abc123/capacity-engine' },
-      { issueId: issues[1].id, name: 'Timeline UI Mockups', url: 'https://figma.com/file/def456/timeline-ui' },
-      { issueId: issues[2].id, name: 'Breakdown Workflow Designs', url: 'https://figma.com/file/ghi789/breakdown-workflow' },
-    ],
-    skipDuplicates: true,
-  });
+  console.log('✅ Reviews created');
 
-  // Create issue dependencies
-  await prisma.issueDependency.createMany({
-    data: [
-      { blockingId: issues[0].id, blockedId: issues[1].id, dependencyType: 'BLOCKS' },
-      { blockingId: issues[0].id, blockedId: issues[2].id, dependencyType: 'BLOCKS' },
-      { blockingId: issues[3].id, blockedId: issues[4].id, dependencyType: 'RELATES' },
-    ],
-    skipDuplicates: true,
-  });
+  // ============================================
+  // DELIVERY RISKS
+  // ============================================
 
-  // Create delivery risks
   await prisma.deliveryRisk.createMany({
     data: [
-      { type: 'CAPACITY_SHORTFALL', severity: 'HIGH', title: 'Frontend capacity exceeded', description: 'Alice has 120% utilization next week due to ARMS-101 and ARMS-102 overlap', resourceId: resources[0].id, issueId: issues[1].id },
-      { type: 'DEPENDENCY_SLIP', severity: 'MEDIUM', title: 'Capacity engine blocks timeline UI', description: 'ARMS-102 cannot start until ARMS-101 capacity API is ready', issueId: issues[1].id },
-      { type: 'UNPLANNED_LEAVE', severity: 'HIGH', title: 'Bob on sick leave', description: 'Backend developer unavailable for 2 days, ARMS-103 at risk', resourceId: resources[2].id, issueId: issues[2].id },
+      {
+        type: RiskType.CAPACITY_SHORTFALL,
+        severity: RiskSeverity.HIGH,
+        title: 'Frontend capacity shortfall',
+        description: 'Alice has 120% planned utilization next week due to ARMS-101 and ARMS-102 overlap. Capacity shortfall of 8 hours.',
+        resourceId: dev1Resource.id,
+        issueId: issues[1].id,
+      },
+      {
+        type: RiskType.DEPENDENCY_SLIP,
+        severity: RiskSeverity.MEDIUM,
+        title: 'Capacity engine blocks timeline UI',
+        description: 'ARMS-102 cannot start until ARMS-101 capacity API is ready. If capacity engine slips, timeline UI will be delayed.',
+        issueId: issues[1].id,
+      },
+      {
+        type: RiskType.UNPLANNED_LEAVE,
+        severity: RiskSeverity.HIGH,
+        title: 'Bob on sick leave',
+        description: 'Backend developer unavailable for 2 days due to sick leave. ARMS-103 at risk of delay.',
+        resourceId: dev2Resource.id,
+        issueId: issues[2].id,
+      },
+      {
+        type: RiskType.OVERALLOCATION,
+        severity: RiskSeverity.MEDIUM,
+        title: 'Bob overallocated',
+        description: 'Bob has 125% allocation across ARMS-103 and ARMS-104. Needs reallocation.',
+        resourceId: dev2Resource.id,
+        issueId: issues[2].id,
+      },
     ],
     skipDuplicates: true,
   });
 
-  // Create activities
+  console.log('✅ Delivery risks created');
+
+  // ============================================
+  // ACTIVITIES
+  // ============================================
+
   await prisma.activity.createMany({
     data: [
-      { userId: manager.id, action: 'CREATED', entityType: 'RESOURCE', entityId: resources[0].id, newData: { name: 'Alice Developer' } },
+      { userId: manager.id, action: 'CREATED', entityType: 'RESOURCE', entityId: managerResource.id, newData: { name: 'Alex Manager' } },
+      { userId: manager.id, action: 'CREATED', entityType: 'RESOURCE', entityId: seniorResource.id, newData: { name: 'Sarah Senior' } },
+      { userId: manager.id, action: 'CREATED', entityType: 'RESOURCE', entityId: dev1Resource.id, newData: { name: 'Alice Chen' } },
+      { userId: manager.id, action: 'CREATED', entityType: 'RESOURCE', entityId: dev2Resource.id, newData: { name: 'Bob Rivera' } },
       { userId: manager.id, action: 'CREATED', entityType: 'ALLOCATION', entityId: 'alloc-1', newData: { issue: 'ARMS-101', hours: 32 } },
-      { userId: developers[0].id, action: 'SUBMITTED', entityType: 'BREAKDOWN', entityId: breakdown1.id, newData: { issue: 'ARMS-101', hours: 40 } },
-      { userId: senior1.id, action: 'APPROVED', entityType: 'BREAKDOWN', entityId: breakdown1.id, newData: { issue: 'ARMS-101' } },
-      { userId: developers[1].id, action: 'SUBMITTED', entityType: 'BREAKDOWN', entityId: breakdown2.id, newData: { issue: 'ARMS-102', hours: 24 } },
+      { userId: manager.id, action: 'CREATED', entityType: 'ALLOCATION', entityId: 'alloc-2', newData: { issue: 'ARMS-102', hours: 24 } },
+      { userId: dev1.id, action: 'SUBMITTED', entityType: 'BREAKDOWN', entityId: breakdown1.id, newData: { issue: 'ARMS-101', hours: 40 } },
+      { userId: seniorDev.id, action: 'APPROVED', entityType: 'BREAKDOWN', entityId: breakdown1.id, newData: { issue: 'ARMS-101' } },
+      { userId: dev1.id, action: 'SUBMITTED', entityType: 'BREAKDOWN', entityId: breakdown2.id, newData: { issue: 'ARMS-102', hours: 24 } },
     ],
     skipDuplicates: true,
   });
 
-  console.log('✅ Database seeded successfully!');
-  console.log(`
-📧 Test Accounts:
-  Manager:     manager@arms.dev / password123
-  Senior Dev:  senior1@arms.dev / password123
-  Senior Dev:  senior2@arms.dev / password123
-  Developer:   dev1@arms.dev / password123
-  Developer:   dev2@arms.dev / password123
-  Developer:   dev3@arms.dev / password123
-  Developer:   dev4@arms.dev / password123
-  Developer:   dev5@arms.dev / password123
-  `);
+  console.log('✅ Activities created');
+
+  console.log('\n✅ Database seeded successfully!\n');
+  console.log('📧 Demo Credentials:');
+  console.log('   Manager:     manager@arms.dev / password123');
+  console.log('   Senior Dev:  senior@arms.dev / password123');
+  console.log('   Developer 1: dev1@arms.dev / password123 (Alice Chen)');
+  console.log('   Developer 2: dev2@arms.dev / password123 (Bob Rivera)');
 }
 
 main()

@@ -3,6 +3,7 @@
 import { BreakdownWithItems } from '@/types';
 import { UserRole } from '@prisma/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn, format, formatHours, getStatusColor } from '@/lib/utils';
@@ -77,16 +78,16 @@ export function BreakdownsTable({ breakdowns, userRole }: BreakdownsTableProps) 
                     <td className="px-4 py-3">
                       <div>
                         <p className="font-medium">{breakdown.issue.jiraId}: {breakdown.issue.title}</p>
-                        <p className="text-xs text-muted-foreground">{breakdown.issue.issueType} • Due: {format(new Date(breakdown.issue.dueDate), 'MMM d, yyyy')}</p>
+                        <p className="text-xs text-muted-foreground">{breakdown.issue.issueType} • Due: {breakdown.issue.dueDate ? format(new Date(breakdown.issue.dueDate), 'MMM d, yyyy') : '—'}</p>
                       </div>
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex items-center space-x-2">
                         <Avatar className="h-6 w-6">
-                          <AvatarImage src={breakdown.developer.user.avatarUrl || undefined} alt="" />
-                          <AvatarFallback name={breakdown.developer.user.name || ''} />
+                          <AvatarImage src={breakdown.developer?.avatarUrl || undefined} alt="" />
+                          <AvatarFallback name={breakdown.developer?.name || ''} />
                         </Avatar>
-                        <span className="text-sm">{breakdown.developer.user.name || 'Unknown'}</span>
+                        <span className="text-sm">{breakdown.developer?.name || 'Unknown'}</span>
                       </div>
                     </td>
                     <td className="px-4 py-3">

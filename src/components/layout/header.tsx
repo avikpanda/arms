@@ -72,24 +72,16 @@ export function Header({ user }: HeaderProps) {
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuItem asChild>
-                <Link href="/dashboard/profile" className="flex w-full items-center">
+                <Link href="/dashboard" className="flex w-full items-center">
                   <User className="mr-2 h-4 w-4" />
                   Profile
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuItem asChild>
-                <Link href="/dashboard/settings" className="flex w-full items-center">
-                  <Settings className="mr-2 h-4 w-4" />
-                  Settings
+                <Link href="/login" className="flex w-full items-center">
+                  <LogOut className="mr-2 h-4 w-4" />
+                  Sign out
                 </Link>
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                onClick={() => fetch('/api/auth/signout', { method: 'POST' }).then(() => window.location.href = '/login')}
-                className="text-destructive focus:text-destructive"
-              >
-                <LogOut className="mr-2 h-4 w-4" />
-                Sign out
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
